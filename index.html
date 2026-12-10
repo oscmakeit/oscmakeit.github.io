@@ -81,6 +81,23 @@ footer{border-top:1px solid #111;padding-top:20px;display:flex;flex-wrap:wrap;ju
 .erg-fotos{display:flex;flex-wrap:wrap;gap:10px}
 .erg-fotos img{width:150px;height:112px;object-fit:cover;display:block;background:#f1f0ee}
 .erg .add{align-self:flex-start}
+.vorschlag{display:flex;flex-direction:column;gap:16px;align-items:flex-start}
+.vform{width:100%;display:flex;flex-direction:column;gap:16px;border:1px solid #111;padding:24px}
+.vintro,.vnote{margin:0;font-size:15px;line-height:1.6;color:#333}
+.vnote{font-size:13px;color:#555}
+.vf{display:flex;flex-direction:column;gap:6px}
+.vf label{font-size:14px;font-weight:600}
+.vf small{font-size:13px;color:#555}
+.vf input,.vf textarea,.vf select{font:400 16px 'Inter Tight',sans-serif;padding:10px 12px;border:1px solid #bdbab3;background:#fff;color:#111;min-height:44px;width:100%}
+.vf textarea{min-height:120px;resize:vertical}
+.vf input:focus,.vf textarea:focus,.vf select:focus{outline:2px solid #ff5f1f;outline-offset:1px}
+.vcheck{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.5;cursor:pointer}
+.vcheck input{width:20px;height:20px;margin:2px 0 0;accent-color:#ff5f1f;flex:none}
+.vrow{display:flex;flex-wrap:wrap;gap:12px}
+.vmsg{margin:0;font-size:15px;color:#b3261e;min-height:1em}
+.vok{margin:0;font-size:17px;font-weight:600}
+.team-link{font-size:14px;color:#555;text-decoration:none}
+.team-link:hover{color:#ff5f1f}
 /* Detailseite */
 .detail{display:flex;flex-direction:column;gap:48px}
 .back{display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;text-decoration:none}
@@ -216,6 +233,9 @@ footer{border-top:1px solid #111;padding-top:20px;display:flex;flex-wrap:wrap;ju
   var REPO = 'oscmakeit/oscmakeit.github.io';
   var FORM = 'https://github.com/' + REPO + '/issues/new?template=projekt.yml';
   var FORM_ERG = 'https://github.com/' + REPO + '/issues/new?template=ergaenzung.yml';
+  // Formular ohne Anmeldung: erst aktiv, wenn beide Werte eingetragen sind (siehe worker/README.md).
+  var WORKER_URL = '';
+  var TURNSTILE_SITEKEY = '';
 
   var $ = function(id){ return document.getElementById(id); };
   var projects = [], filter = 'Alle';
@@ -258,6 +278,85 @@ footer{border-top:1px solid #111;padding-top:20px;display:flex;flex-wrap:wrap;ju
     if (p.foto && arr.indexOf(p.foto) < 0) arr.unshift(p.foto);
     return arr.filter(function(f){ return typeof f === 'string' && /^fotos\/[A-Za-z0-9._-]+$/.test(f); }).slice(0, 8);
   }
+  // Formular «Ergänzung vorschlagen» (ohne Anmeldung). Der Spamschutz von Cloudflare wird erst beim Öffnen geladen.
+  var tsLoad = null;
+  function loadTurnstile(){
+    if (!tsLoad) tsLoad = new Promise(function(ok, fail){
+      var sc = document.createElement('script');
+      sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      sc.async = true; sc.onload = function(){ ok(window.turnstile); }; sc.onerror = function(){ tsLoad = null; fail(); };
+      document.head.appendChild(sc);
+    });
+    return tsLoad;
+  }
+  function field(label, input, hint){
+    var w = el('div', { class: 'vf' }), id = 'vf-' + Math.random().toString(36).slice(2, 8);
+    input.id = id; w.appendChild(el('label', { for: id }, label)); w.appendChild(input);
+    if (hint) w.appendChild(el('small', null, hint));
+    return w;
+  }
+  function vorschlag(p){
+    var wrap = el('div', { class: 'vorschlag' });
+    var open = el('button', { type: 'button', class: 'btn', 'aria-expanded': 'false' }, '+ Ergänzung vorschlagen');
+    wrap.appendChild(open);
+    var f = el('form', { class: 'vform', hidden: '', novalidate: '' });
+    f.appendChild(el('p', { class: 'vintro' }, 'Ihr habt das Projekt weiterentwickelt oder habt einen Tipp? Schreibt es uns. Eine Anmeldung braucht es nicht. Das Team prüft jeden Vorschlag, bevor er erscheint.'));
+    var art = el('select'); ['Variante oder Weiterentwicklung', 'Zusätzlicher Link', 'Tipp oder Hinweis'].forEach(function(a){ art.appendChild(el('option', { value: a }, a)); });
+    var titel = el('input', { type: 'text', maxlength: '80' });
+    var text = el('textarea', { maxlength: '1500', required: '' });
+    var links = el('textarea', { maxlength: '600', rows: '3', placeholder: 'Anleitung https://…' });
+    var ds = el('input', { type: 'checkbox' });
+    f.appendChild(field('Art der Ergänzung', art));
+    f.appendChild(field('Titel (freiwillig)', titel, 'z. B. «Version mit Bewegungsmelder»'));
+    f.appendChild(field('Beschrieb *', text, 'Was ist neu oder anders? Bitte keine Namen von Schülerinnen und Schülern.'));
+    f.appendChild(field('Links (freiwillig)', links, 'Bis zu drei Links, je einer pro Zeile, mit https://'));
+    var dl = el('label', { class: 'vcheck' }); dl.appendChild(ds); dl.appendChild(el('span', null, 'Mein Text enthält keine Namen von Schülerinnen und Schülern. *')); f.appendChild(dl);
+    var tsBox = el('div', { class: 'vts' }); f.appendChild(tsBox);
+    var row = el('div', { class: 'vrow' });
+    var send = el('button', { type: 'submit', class: 'btn' }, 'Vorschlag senden');
+    var cancel = el('button', { type: 'button', class: 'btn ghost' }, 'Abbrechen');
+    var msg = el('p', { class: 'vmsg', role: 'status' });
+    row.appendChild(send); row.appendChild(cancel); f.appendChild(row); f.appendChild(msg);
+    f.appendChild(el('p', { class: 'vnote' }, 'Der Spamschutz und die Übermittlung laufen über Cloudflare. Gespeichert wird der Vorschlag in einem nicht öffentlichen Bereich des Teams.'));
+    wrap.appendChild(f);
+
+    f.addEventListener('input', function(){ msg.textContent = ''; });
+    var token = '', widget = null;
+    open.addEventListener('click', function(){
+      f.hidden = false; open.hidden = true; open.setAttribute('aria-expanded', 'true'); text.focus();
+      if (widget === null){
+        widget = false; msg.textContent = 'Spamschutz wird geladen …';
+        loadTurnstile().then(function(ts){
+          msg.textContent = '';
+          widget = ts.render(tsBox, { sitekey: TURNSTILE_SITEKEY, language: 'de', callback: function(t){ token = t; }, 'expired-callback': function(){ token = ''; } });
+        }).catch(function(){ widget = null; msg.textContent = 'Der Spamschutz konnte nicht geladen werden. Bitte später nochmals versuchen.'; });
+      }
+    });
+    cancel.addEventListener('click', function(){ f.hidden = true; open.hidden = false; open.setAttribute('aria-expanded', 'false'); msg.textContent = ''; });
+    f.addEventListener('submit', function(e){
+      e.preventDefault();
+      if (text.value.trim().length < 10){ msg.textContent = 'Bitte beschreibt die Ergänzung in ein paar Worten.'; text.focus(); return; }
+      var ls = links.value.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
+      if (ls.length > 3 || ls.some(function(l){ return !/https:\/\/\S+/i.test(l); })){ msg.textContent = 'Bitte höchstens drei Links, jeder mit https://.'; links.focus(); return; }
+      if (!ds.checked){ msg.textContent = 'Bitte das Datenschutz-Häkchen setzen.'; return; }
+      if (!token){ msg.textContent = 'Bitte kurz warten, bis der Spamschutz bereit ist.'; return; }
+      send.disabled = true; msg.textContent = 'Wird gesendet …';
+      fetch(WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nr: pad(p.nr), art: art.value, titel: titel.value, text: text.value, links: ls.join('\n'), datenschutz: true, token: token }) })
+        .then(function(r){ return r.json().catch(function(){ return { ok: false }; }); })
+        .then(function(res){
+          if (res && res.ok){
+            f.textContent = ''; f.appendChild(el('p', { class: 'vok' }, 'Danke! Euer Vorschlag ist angekommen. Sobald das Team ihn geprüft hat, erscheint er hier.'));
+          } else {
+            send.disabled = false; msg.textContent = (res && res.error) || 'Senden hat nicht geklappt. Bitte nochmals versuchen.';
+            token = ''; try { if (widget) window.turnstile.reset(widget); } catch (x) {}
+          }
+        })
+        .catch(function(){ send.disabled = false; msg.textContent = 'Keine Verbindung. Bitte später nochmals versuchen.'; });
+    });
+    return wrap;
+  }
+
   function datumDE(d){ var m = typeof d === 'string' && d.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? Number(m[3]) + '.' + Number(m[2]) + '.' + m[1] : ''; }
   function hashOf(p){ return 'projekt-' + pad(p.nr); }
 
@@ -376,7 +475,8 @@ footer{border-top:1px solid #111;padding-top:20px;display:flex;flex-wrap:wrap;ju
       if (m) box.appendChild(lw2);
       erg.appendChild(box);
     });
-    erg.appendChild(el('a', { class: 'add', href: FORM_ERG + '&nr=' + pad(p.nr) }, '+ Ergänzung einreichen'));
+    if (WORKER_URL && TURNSTILE_SITEKEY) erg.appendChild(vorschlag(p));
+    erg.appendChild(el('a', { class: WORKER_URL && TURNSTILE_SITEKEY ? 'team-link' : 'add', href: FORM_ERG + '&nr=' + pad(p.nr) }, WORKER_URL && TURNSTILE_SITEKEY ? 'Für das Team: über GitHub einreichen' : '+ Ergänzung einreichen'));
     d.appendChild(erg);
 
     var i = projects.indexOf(p), nav = el('nav', { class: 'd-nav', 'aria-label': 'Weitere Projekte' });

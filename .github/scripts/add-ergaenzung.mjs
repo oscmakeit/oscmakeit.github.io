@@ -2,7 +2,8 @@
 import { parseIssue, clip, parseLinks, saveFotos, readProjects, writeProjects, output } from './common.mjs';
 
 const get = parseIssue(process.env.ISSUE_BODY);
-const issue = Number(process.env.ISSUE_NUMBER) || null;
+// Bei Vorschlägen aus dem privaten Repository «einreichungen» z. B. «einreichungen#12», sonst die Issue-Nummer.
+const issue = process.env.ISSUE_REF || Number(process.env.ISSUE_NUMBER) || null;
 const token = process.env.GH_TOKEN;
 
 const nr = Number((get('Projektnummer').match(/\d{1,4}/) || [])[0]);
@@ -23,7 +24,7 @@ const k = liste.length + 1;
 const nr3 = String(nr).padStart(3, '0');
 const fotos = await saveFotos(get('Fotos'), `${nr3}-erg${k}`, token, 4);
 
-liste.push({ art, titel, text, fotos, links, issue, datum: new Date().toISOString().slice(0, 10) });
+liste.push({ art, titel, text, fotos, links, issue, ...(process.env.ISSUE_REF ? { extern: true } : {}), datum: new Date().toISOString().slice(0, 10) });
 p.ergaenzungen = liste;
 writeProjects(projects);
 output({ nr: nr3, titel: p.titel, k });
