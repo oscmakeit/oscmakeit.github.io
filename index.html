@@ -69,6 +69,18 @@ footer{border-top:1px solid #111;padding-top:20px;display:flex;flex-wrap:wrap;ju
 .badge{align-self:flex-start;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border:1px solid #111;padding:3px 8px}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tag{font-size:12px;color:#333;background:#f1f0ee;padding:3px 9px;border-radius:999px}
+.erg-count{font-size:13px;font-weight:600;color:#ff5f1f}
+.erg{max-width:760px;display:flex;flex-direction:column;gap:20px;border-top:1px solid #111;padding-top:32px}
+.erg > h3{margin:0;font-size:22px;font-weight:600}
+.erg-empty{margin:0;font-size:16px;color:#555}
+.erg-item{position:relative;border:1px solid #d9d7d2;padding:24px 22px 20px;display:flex;flex-direction:column;gap:10px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 28px rgba(0,0,0,.08)}
+.erg-item::before{content:"";position:absolute;top:-10px;left:28px;width:72px;height:20px;background:rgba(255,95,31,.82);transform:rotate(-3deg)}
+.erg-meta{font-size:13px;color:#555}
+.erg-item h4{margin:0;font-size:19px;font-weight:600}
+.erg-item p{margin:0;font-size:16px;line-height:1.6;color:#222;white-space:pre-line}
+.erg-fotos{display:flex;flex-wrap:wrap;gap:10px}
+.erg-fotos img{width:150px;height:112px;object-fit:cover;display:block;background:#f1f0ee}
+.erg .add{align-self:flex-start}
 /* Detailseite */
 .detail{display:flex;flex-direction:column;gap:48px}
 .back{display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;text-decoration:none}
@@ -203,6 +215,7 @@ footer{border-top:1px solid #111;padding-top:20px;display:flex;flex-wrap:wrap;ju
   // Repository, in dem das Einreiche-Formular liegt (Organisation/Repo).
   var REPO = 'oscmakeit/oscmakeit.github.io';
   var FORM = 'https://github.com/' + REPO + '/issues/new?template=projekt.yml';
+  var FORM_ERG = 'https://github.com/' + REPO + '/issues/new?template=ergaenzung.yml';
 
   var $ = function(id){ return document.getElementById(id); };
   var projects = [], filter = 'Alle';
@@ -245,6 +258,7 @@ footer{border-top:1px solid #111;padding-top:20px;display:flex;flex-wrap:wrap;ju
     if (p.foto && arr.indexOf(p.foto) < 0) arr.unshift(p.foto);
     return arr.filter(function(f){ return typeof f === 'string' && /^fotos\/[A-Za-z0-9._-]+$/.test(f); }).slice(0, 8);
   }
+  function datumDE(d){ var m = typeof d === 'string' && d.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? Number(m[3]) + '.' + Number(m[2]) + '.' + m[1] : ''; }
   function hashOf(p){ return 'projekt-' + pad(p.nr); }
 
   function renderList(){
@@ -278,6 +292,8 @@ footer{border-top:1px solid #111;padding-top:20px;display:flex;flex-wrap:wrap;ju
       if (p.platzhalter) c.appendChild(el('span', { class: 'badge' }, 'Beispiel'));
       var h = el('h2'); h.appendChild(el('a', { href: '#' + hashOf(p) }, str(p.titel, 80))); c.appendChild(h);
       c.appendChild(el('p', { class: 'short' }, str(p.text, 800)));
+      var ne = Array.isArray(p.ergaenzungen) ? p.ergaenzungen.length : 0;
+      if (ne) c.appendChild(el('span', { class: 'erg-count' }, '+ ' + ne + (ne === 1 ? ' Ergänzung' : ' Ergänzungen')));
       c.appendChild(el('span', { class: 'more', 'aria-hidden': 'true' }, 'Projekt ansehen →'));
       grid.appendChild(c);
     });
@@ -336,6 +352,32 @@ footer{border-top:1px solid #111;padding-top:20px;display:flex;flex-wrap:wrap;ju
     var v = str(p.vorgehen, 5000);
     if (v){ txt.appendChild(el('h3', null, 'So sind wir vorgegangen')); txt.appendChild(el('p', null, v)); }
     d.appendChild(txt);
+
+    var erg = el('section', { class: 'erg', 'aria-labelledby': 'ergTitle' });
+    erg.appendChild(el('h3', { id: 'ergTitle' }, 'Ergänzungen'));
+    var es = Array.isArray(p.ergaenzungen) ? p.ergaenzungen.slice(0, 50) : [];
+    if (!es.length) erg.appendChild(el('p', { class: 'erg-empty' }, 'Noch keine Ergänzungen. Habt ihr das Projekt weiterentwickelt oder habt ihr einen Tipp?'));
+    es.forEach(function(e){
+      var box = el('article', { class: 'erg-item' });
+      box.appendChild(el('span', { class: 'erg-meta' }, [str(e.art, 40), datumDE(e.datum)].filter(Boolean).join(' · ')));
+      var t = str(e.titel, 80); if (t) box.appendChild(el('h4', null, t));
+      var x = str(e.text, 1500); if (x) box.appendChild(el('p', null, x));
+      var fs2 = (Array.isArray(e.fotos) ? e.fotos : []).filter(function(f){ return typeof f === 'string' && /^fotos\/[A-Za-z0-9._-]+$/.test(f); }).slice(0, 4);
+      if (fs2.length){
+        var g = el('div', { class: 'erg-fotos' });
+        fs2.forEach(function(f){ var a = el('a', { href: f, target: '_blank', rel: 'noopener' }); a.appendChild(el('img', { src: f, alt: 'Foto zur Ergänzung' + (t ? ': ' + t : ''), loading: 'lazy' })); g.appendChild(a); });
+        box.appendChild(g);
+      }
+      var lw2 = el('div', { class: 'links' }), m = 0;
+      (Array.isArray(e.links) ? e.links : []).slice(0, 4).forEach(function(l){
+        var u = l && safeUrl(l.url); if (!u) return;
+        lw2.appendChild(el('a', { href: u, target: '_blank', rel: 'noopener noreferrer', class: 'btn ghost' }, (str(l.name, 40) || 'Link') + ' ↗')); m++;
+      });
+      if (m) box.appendChild(lw2);
+      erg.appendChild(box);
+    });
+    erg.appendChild(el('a', { class: 'add', href: FORM_ERG + '&nr=' + pad(p.nr) }, '+ Ergänzung einreichen'));
+    d.appendChild(erg);
 
     var i = projects.indexOf(p), nav = el('nav', { class: 'd-nav', 'aria-label': 'Weitere Projekte' });
     var prev = projects[i - 1], next = projects[i + 1];

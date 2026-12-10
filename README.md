@@ -17,6 +17,12 @@ Labels setzen können nur Mitglieder mit Schreibrechten. So geht nichts ohne Pr�
 
 In der Organisation unter *People › Invite member* einladen und im Repository unter *Settings › Collaborators and teams* die Rolle **Write** geben.
 
+## Ergänzung zu einem Projekt
+
+Zu einem bestehenden Projekt lassen sich nachträglich eine Variante, weitere Fotos, Links oder ein Tipp einreichen: auf der Projektseite unter «Ergänzungen» auf «+ Ergänzung einreichen» klicken (oder *Issues › New issue › Ergänzung zu einem Projekt*). Die Projektnummer ist dann schon eingetragen.
+
+Auch hier gilt: Nur Teammitglieder dürfen einreichen, und online geht die Ergänzung erst mit dem Label **`freigegeben`**. Die Automatik hängt sie an das Projekt an, verkleinert bis zu vier Fotos und schliesst das Issue. Stimmt die Projektnummer nicht, schreibt sie einen Hinweis ins Issue.
+
 ## Projekt ändern oder löschen
 
 Alle Projekte stehen in `projects.json`. Auf GitHub die Datei öffnen, auf den Stift klicken, den Eintrag ändern oder löschen und speichern. Fotos liegen im Ordner `fotos/`.
@@ -36,4 +42,7 @@ Alle Projekte stehen in `projects.json`. Auf GitHub die Datei öffnen, auf den S
 | `fotos/` | Verkleinerte Produktfotos |
 | `.github/ISSUE_TEMPLATE/projekt.yml` | Das Einreiche-Formular |
 | `.github/workflows/projekt-hinzufuegen.yml` | Die Automatik nach der Freigabe |
+| `.github/ISSUE_TEMPLATE/ergaenzung.yml` | Das Formular für Ergänzungen |
 | `.github/scripts/add-project.mjs` | Liest das Formular und trägt das Projekt ein |
+| `.github/scripts/add-ergaenzung.mjs` | Hängt eine Ergänzung an das Projekt an |
+| `.github/scripts/common.mjs` | Gemeinsame Hilfsfunktionen (Formular lesen, Fotos, Links) |

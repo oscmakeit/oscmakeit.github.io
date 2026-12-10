@@ -1,0 +1,60 @@
+name: Ergänzung zu einem Projekt
+description: Zu einem bestehenden Projekt eine Variante, weitere Fotos, Links oder einen Tipp nachreichen.
+title: "Ergänzung zu Nr. "
+labels: ["ergaenzung"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke für die Ergänzung! Das Team Makerspace prüft sie. Nach der Freigabe erscheint sie auf der Projektseite unter «Ergänzungen».
+  - type: input
+    id: nr
+    attributes:
+      label: Projektnummer
+      description: Die Nummer steht auf der Projektkarte, z. B. 007.
+      placeholder: "007"
+    validations:
+      required: true
+  - type: dropdown
+    id: art
+    attributes:
+      label: Art der Ergänzung
+      options:
+        - Variante oder Weiterentwicklung
+        - Weitere Fotos
+        - Zusätzlicher Link
+        - Tipp oder Hinweis
+    validations:
+      required: true
+  - type: input
+    id: titel
+    attributes:
+      label: Titel der Ergänzung
+      description: Freiwillig, z. B. «Version mit Bewegungsmelder».
+  - type: textarea
+    id: text
+    attributes:
+      label: Beschrieb
+      description: Was ist neu oder anders? Zwei bis drei Sätze reichen.
+    validations:
+      required: true
+  - type: textarea
+    id: fotos
+    attributes:
+      label: Fotos
+      description: Freiwillig, bis zu vier Fotos hineinziehen. Bitte ohne Gesichter.
+  - type: textarea
+    id: links
+    attributes:
+      label: Links
+      description: Pro Zeile ein Link mit Bezeichnung, z. B. «Anleitung https://…»
+      placeholder: |
+        Anleitung https://…
+        Vorlagen https://…
+  - type: checkboxes
+    id: datenschutz
+    attributes:
+      label: Datenschutz
+      options:
+        - label: Auf den Fotos sind keine Gesichter und keine Namen zu sehen.
+          required: true

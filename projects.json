@@ -96,6 +96,24 @@
       "Elektronik",
       "Coding & Robotik",
       "Laser & Plotter"
+    ],
+    "ergaenzungen": [
+      {
+        "art": "Variante oder Weiterentwicklung",
+        "titel": "Version mit Bewegungsmelder",
+        "text": "Eine zweite Klasse hat einen Bewegungsmelder (PIR-Sensor) ergänzt. Das Licht geht jetzt nur an, wenn es dunkel ist und sich jemand bewegt.\nSo spart das Nachtlicht Strom.",
+        "fotos": [
+          "fotos/003-erg1.jpg"
+        ],
+        "links": [
+          {
+            "name": "MakeCode für Micro:bit",
+            "url": "https://makecode.microbit.org"
+          }
+        ],
+        "issue": null,
+        "datum": "2026-12-10"
+      }
     ]
   },
   {
